@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="de" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflex for Minecraft – v2.3.0 | NVIDIA Low Latency</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (UI/Headlines) & JetBrains Mono (Telemetrie/Code) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        nvidia: {
+                            DEFAULT: '#76b900',
+                            bright: '#8cd600',
+                            dim: '#4d7a00',
+                        },
+                        obsidian: {
+                            950: '#0b0b0c',
+                            900: '#141416',
+                            850: '#1a1a1e',
+                            800: '#222227',
+                            border: '#242428',
+                        },
+                        emerald: {
+                            mc: '#2ecc71',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b0b0c;
+            color: #e4e4e7;
+            overflow-x: hidden;
+        }
+
+        /* Subtiles, technisches Hintergrundraster */
+        .bg-mc-grid {
+            background-size: 40px 40px;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        }
+
+        /* NVIDIA Hardware-Panel */
+        .hw-panel {
+            background-color: #141416;
+            border: 1px solid #242428;
+            position: relative;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        .hw-panel:hover {
+            border-color: #34343b;
+        }
+        .hw-panel-active:hover, .hw-panel-green {
+            border-color: rgba(118, 185, 0, 0.55);
+        }
+
+        /* Dezente Corner-Brackets im GeForce-UI-Stil */
+        .corner-brackets::before,
+        .corner-brackets::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-color: #76b900;
+            pointer-events: none;
+        }
+        .corner-brackets::before {
+            top: -1px;
+            left: -1px;
+            border-top: 2px solid #76b900;
+            border-left: 2px solid #76b900;
+        }
+        .corner-brackets::after {
+            bottom: -1px;
+            right: -1px;
+            border-bottom: 2px solid #76b900;
+            border-right: 2px solid #76b900;
+        }
+
+        /* NVIDIA Primär-Button */
+        .btn-nvidia-sharp {
+            background-color: #76b900;
+            color: #0b0b0c;
+            border: 1px solid #8cd600;
+            box-shadow: 0 0 18px rgba(118, 185, 0, 0.16);
+            transition: all 0.15s ease;
+        }
+        .btn-nvidia-sharp:hover {
+            background-color: #8cd600;
+            box-shadow: 0 0 26px rgba(118, 185, 0, 0.32);
+            transform: translateY(-1px);
+        }
+
+        /* Pipeline & Queue Balken */
+        .pipeline-seg {
+            transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+        }
+
+        /* Akkordeon Transition */
+        .faq-body {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.25s ease-out;
+        }
+        .faq-item.open .faq-body {
+            grid-template-rows: 1fr;
+        }
+        .faq-inner {
+            overflow: hidden;
+        }
+        .faq-item.open .faq-plus {
+            transform: rotate(45deg);
+            color: #76b900;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0b0c; }
+        ::-webkit-scrollbar-thumb { background: #242428; }
+        ::-webkit-scrollbar-thumb:hover { background: #76b900; }
+    </style>
+</head>
+<body class="bg-mc-grid antialiased selection:bg-nvidia selection:text-black">
+
+    <!-- 1. Sticky Navigation -->
+    <header class="sticky top-0 z-50 bg-obsidian-950/95 backdrop-blur-md border-b border-obsidian-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-8 h-8 bg-nvidia/10 border border-nvidia flex items-center justify-center rounded-md group-hover:bg-nvidia/20 transition-colors">
+                        <svg class="w-4 h-4 text-nvidia" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+                        </svg>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-bold text-sm tracking-tight text-white leading-none">Reflex <span class="text-nvidia">for Minecraft</span></span>
+                        <span class="font-mono text-[10px] text-zinc-500 mt-0.5 leading-none uppercase">NVIDIA Low Latency</span>
+                    </div>
+                </a>
+
+                <!-- Links -->
+                <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-zinc-400">
+                    <a href="#showcases" class="hover:text-white transition-colors">Side-by-Side</a>
+                    <a href="#dependencies" class="hover:text-white transition-colors">Voraussetzungen</a>
+                    <a href="#installation" class="hover:text-white transition-colors">Installation</a>
+                    <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
+                </nav>
+
+                <!-- GitHub Prominent oben rechts + Download + Mobile Toggle -->
+                <div class="flex items-center gap-2.5">
+                    <a href="https://github.com/Funkender/reflex-for-minecraft" target="_blank" rel="noopener noreferrer"
+                       class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 bg-obsidian-900 hover:bg-obsidian-850 border border-obsidian-border hover:border-nvidia/60 rounded-md font-mono text-xs font-medium text-zinc-200 hover:text-white transition-colors">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                        </svg>
+                        <span>GitHub</span>
+                    </a>
+                    <a href="https://github.com/Funkender/reflex-for-minecraft/releases/download/1.0/nvidia-reflex-fabric-2.3.0-mc26.3.jar"
+                       class="btn-nvidia-sharp hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-wide">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="square" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
+                        </svg>
+                        Download v2.3.0
+                    </a>
+                    <button id="mobile-toggle" aria-label="Menü" class="md:hidden p-2 bg-obsidian-900 border border-obsidian-border rounded-md text-zinc-300 hover:border-nvidia">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="square" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-obsidian-900 border-b border-obsidian-border px-4 py-3 space-y-1">
+            <a href="#showcases" class="block px-3 py-2 text-sm text-zinc-300 hover:text-nvidia hover:bg-obsidian-850 rounded-md">Side-by-Side Vergleich</a>
+            <a href="#dependencies" class="block px-3 py-2 text-sm text-zinc-300 hover:text-nvidia hover:bg-obsidian-850 rounded-md">Voraussetzungen</a>
+            <a href="#installation" class="block px-3 py-2 text-sm text-zinc-300 hover:text-nvidia hover:bg-obsidian-850 rounded-md">Installation</a>
+            <a href="#faq" class="block px-3 py-2 text-sm text-zinc-300 hover:text-nvidia hover:bg-obsidian-850 rounded-md">FAQ</a>
+            <a href="https://github.com/Funkender/reflex-for-minecraft" target="_blank" rel="noopener noreferrer"
+               class="block px-3 py-2 text-sm text-zinc-200 hover:text-nvidia hover:bg-obsidian-850 rounded-md font-mono">
+                ↗ GitHub Repository
+            </a>
+            <a href="https://github.com/Funkender/reflex-for-minecraft/releases/download/1.0/nvidia-reflex-fabric-2.3.0-mc26.3.jar"
+               class="btn-nvidia-sharp mt-2 flex items-center justify-center gap-2 py-2.5 rounded-md font-mono text-xs font-bold uppercase">
+                Download .jar (v2.3.0)
+            </a>
+        </div>
+    </header>
+
+    <main>
+        <!-- 2. Hero-Bereich -->
+        <section class="relative border-b border-obsidian-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-14 md:pt-24 md:pb-20">
+                <!-- GitHub Repo-Banner + Status-Leiste -->
+                <div class="flex flex-wrap items-center gap-2.5 mb-7 font-mono text-xs">
+                    <a href="https://github.com/Funkender/reflex-for-minecraft" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 px-3 py-1.5 bg-obsidian-900 hover:bg-obsidian-850 border border-obsidian-border hover:border-nvidia/70 text-zinc-200 rounded-md transition-colors">
+                        <svg class="w-3.5 h-3.5 fill-current text-nvidia" viewBox="0 0 24 24">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                        </svg>
+                        <span>Funkender/reflex-for-minecraft</span>
+                        <span class="text-nvidia">↗</span>
+                    </a>
+                    <span class="px-2.5 py-1.5 bg-nvidia/15 border border-nvidia/60 text-nvidia font-semibold rounded-md">v2.3.0</span>
+                    <span class="px-2.5 py-1.5 bg-obsidian-900 border border-obsidian-border text-zinc-200 rounded-md">MC 26.3</span>
+                    <span class="px-2.5 py-1.5 bg-obsidian-900 border border-obsidian-border text-zinc-200 rounded-md">FABRIC</span>
+                    <span class="px-2.5 py-1.5 bg-obsidian-900 border border-obsidian-border text-zinc-400 rounded-md">MIT</span>
+                </div>
+
+                <!-- Headline -->
+                <h1 class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.05] max-w-4xl mb-6">
+                    Niedrigste Latenz für dein <span class="text-nvidia">Minecraft.</span>
+                </h1>
+
+                <!-- Untertitel -->
+                <p class="text-base sm:text-lg md:text-xl text-zinc-400 max-w-2xl leading-relaxed mb-9">
+                    Echte <strong class="text-zinc-200 font-semibold">NVIDIA Reflex Low Latency</strong> Integration für <strong class="text-zinc-200 font-semibold">Minecraft 26.3</strong> mit aktivem <strong class="text-zinc-200 font-semibold">Vulkan Renderer</strong>. Reduziert spürbar den Input-Lag, ohne deine FPS zu opfern.
+                </p>
+
+                <!-- CTAs -->
+                <div class="flex flex-col sm:flex-row items-start gap-4 mb-10">
+                    <div>
+                        <a href="https://github.com/Funkender/reflex-for-minecraft/releases/download/1.0/nvidia-reflex-fabric-2.3.0-mc26.3.jar"
+                           class="btn-nvidia-sharp inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-md font-bold text-sm sm:text-base uppercase tracking-wide w-full sm:w-auto">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="square" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
+                            </svg>
+                            Download .jar (v2.3.0)
+                        </a>
+                        <div class="mt-2 font-mono text-[11px] text-zinc-500 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 bg-nvidia inline-block rounded-sm"></span>
+                            nvidia-reflex-fabric-2.3.0-mc26.3.jar
+                        </div>
+                    </div>
+
+                    <a href="https://github.com/Funkender/reflex-for-minecraft" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-obsidian-900 hover:bg-obsidian-850 border border-obsidian-border hover:border-nvidia/60 rounded-md text-white font-semibold text-sm sm:text-base transition-colors w-full sm:w-auto">
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                        </svg>
+                        Auf GitHub ansehen
+                    </a>
+                </div>
+
+                <!-- Kompatibilitäts-Strip -->
+                <div class="pt-6 border-t border-obsidian-border flex flex-wrap gap-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-obsidian-900 border border-obsidian-border rounded-md font-mono text-xs text-zinc-200">
+                        <span class="text-nvidia font-bold">✓</span> Kompatibel mit V-Sync
+                    </div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-obsidian-900 border border-obsidian-border rounded-md font-mono text-xs text-zinc-200">
+                        <span class="text-nvidia font-bold">✓</span> Kompatibel mit Iris Shaders
+                    </div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-obsidian-900 border border-obsidian-border rounded-md font-mono text-xs text-zinc-200">
+                        <span class="text-nvidia font-bold">✓</span> Vulkan Renderer Ready
+                    </div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-obsidian-900 border border-obsidian-border rounded-md font-mono text-xs text-zinc-200">
+                        <span class="text-nvidia font-bold">✓</span> Fabric Loader + Sodium
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Interaktiver Side-by-Side Showcase -->
+        <section id="showcases" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+                <div>
+                    <span class="font-mono text-xs text-nvidia tracking-wider uppercase font-semibold block mb-2">// FRAMEVIEW TELEMETRIE</span>
+                    <h2 class="text-3xl md:text-4xl font-bold text-white tracking-tight">Side-by-Side Latenz & Frametime Vergleich</h2>
+                    <p class="text-zinc-400 mt-2 max-w-2xl text-sm sm:text-base">
+                        Vergleiche direkt nebeneinander, wie <strong class="text-zinc-200">Reflex (+ Boost)</strong> die Frametime glättet, die Render-Queue leert und die System-Latenz in verschiedenen Minecraft-Szenarien senkt.
+                    </p>
+                </div>
+
+                <!-- Szenario-Umschalter -->
+                <div class="inline-flex flex-wrap bg-obsidian-900 border border-obsidian-border p-1 rounded-md self-start lg:self-auto gap-1" role="tablist" aria-label="Szenario wählen">
+                    <button type="button" data-scenario="shaders" class="scenario-btn px-3.5 py-2 font-mono text-xs font-semibold rounded-sm transition-colors bg-nvidia/15 text-nvidia border border-nvidia/60">
+                        Iris Shaders + Kampf
+                    </button>
+                    <button type="button" data-scenario="distance" class="scenario-btn px-3.5 py-2 font-mono text-xs font-semibold rounded-sm transition-colors text-zinc-400 hover:text-white border border-transparent">
+                        Hohe Render Distance
+                    </button>
+                    <button type="button" data-scenario="vsync" class="scenario-btn px-3.5 py-2 font-mono text-xs font-semibold rounded-sm transition-colors text-zinc-400 hover:text-white border border-transparent">
+                        V-Sync Aktiv
+                    </button>
+                </div>
+            </div>
+
+            <!-- Echter Side-by-Side Vergleich -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- LINKS: Ohne Reflex (Standard Render-Queue) -->
+                <div class="hw-panel rounded-lg overflow-hidden flex flex-col">
+                    <div class="bg-obsidian-950 border-b border-obsidian-border px-5 py-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-mono text-[11px] text-rose-400 font-semibold uppercase tracking-wider">Standard Render-Queue</div>
+                            <h3 class="text-lg font-bold text-white">Ohne Reflex</h3>
+                        </div>
+                        <span class="px-2.5 py-1 bg-rose-500/15 border border-rose-500/40 text-rose-400 font-mono text-[11px] font-bold rounded-sm">
+                            HIGH LATENCY
+                        </span>
+                    </div>
+
+                    <div class="p-5 sm:p-6 space-y-5 flex-1">
+                        <!-- Live-Kennzahlen -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">System-Latenz</div>
+                                <div id="off-sys-lat" class="text-xl font-bold text-rose-400 tabular-nums mt-0.5">48.2 ms</div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">Render-Latenz</div>
+                                <div id="off-rnd-lat" class="text-xl font-bold text-zinc-200 tabular-nums mt-0.5">29.6 ms</div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">Frametime</div>
+                                <div id="off-ft" class="text-xl font-bold text-rose-400 tabular-nums mt-0.5">16.4 ms</div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">1% Lows</div>
+                                <div id="off-lows" class="text-xl font-bold text-zinc-200 tabular-nums mt-0.5">44 FPS</div>
+                            </div>
+                        </div>
+
+                        <!-- Live-Canvas Frametime-Graph (Links) -->
+                        <div class="bg-obsidian-950 border border-obsidian-border p-4 rounded-md">
+                            <div class="flex items-center justify-between font-mono text-[11px] mb-2">
+                                <span class="text-zinc-400">LIVE FRAMETIME (ms)</span>
+                                <span id="off-graph-label" class="text-rose-400 font-semibold">Unruhig • Spikes bis 26 ms</span>
+                            </div>
+                            <canvas id="canvas-off" class="w-full h-36 block"></canvas>
+                        </div>
+
+                        <!-- Render-Queue Balken -->
+                        <div>
+                            <div class="flex items-center justify-between font-mono text-xs mb-1.5">
+                                <span class="text-zinc-400">Render-Queue Auslastung</span>
+                                <span id="off-queue-text" class="text-rose-400 font-bold">3 Frames (Voll / Stau)</span>
+                            </div>
+                            <div class="w-full h-3 bg-obsidian-950 border border-obsidian-border rounded-sm overflow-hidden">
+                                <div id="off-queue-bar" class="pipeline-seg h-full bg-rose-500/85" style="width: 92%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECHTS: Mit Reflex (+ Boost) -->
+                <div class="hw-panel hw-panel-green corner-brackets rounded-lg overflow-hidden flex flex-col">
+                    <div class="bg-obsidian-950 border-b border-nvidia/30 px-5 py-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-mono text-[11px] text-nvidia font-semibold uppercase tracking-wider">NVIDIA Reflex + Boost</div>
+                            <h3 class="text-lg font-bold text-white">Mit Reflex</h3>
+                        </div>
+                        <span id="on-delta-badge" class="px-2.5 py-1 bg-nvidia/15 border border-nvidia/50 text-nvidia font-mono text-[11px] font-bold rounded-sm">
+                            -61% LATENZ
+                        </span>
+                    </div>
+
+                    <div class="p-5 sm:p-6 space-y-5 flex-1">
+                        <!-- Live-Kennzahlen -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+                            <div class="bg-obsidian-950 border border-nvidia/30 p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">System-Latenz</div>
+                                <div id="on-sys-lat" class="text-xl font-bold text-nvidia tabular-nums mt-0.5">18.6 ms</div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">Render-Latenz</div>
+                                <div id="on-rnd-lat" class="text-xl font-bold text-emerald-400 tabular-nums mt-0.5">11.2 ms</div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">Frametime</div>
+                                <div id="on-ft" class="text-xl font-bold text-nvidia tabular-nums mt-0.5">8.9 ms</div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-obsidian-border p-3 rounded-md">
+                                <div class="text-[10px] text-zinc-500 uppercase">1% Lows</div>
+                                <div id="on-lows" class="text-xl font-bold text-emerald-400 tabular-nums mt-0.5">88 FPS</div>
+                            </div>
+                        </div>
+
+                        <!-- Live-Canvas Frametime-Graph (Rechts) -->
+                        <div class="bg-obsidian-950 border border-nvidia/25 p-4 rounded-md">
+                            <div class="flex items-center justify-between font-mono text-[11px] mb-2">
+                                <span class="text-zinc-400">LIVE FRAMETIME (ms)</span>
+                                <span id="on-graph-label" class="text-nvidia font-semibold">Glatt • Konstant &lt; 10 ms</span>
+                            </div>
+                            <canvas id="canvas-on" class="w-full h-36 block"></canvas>
+                        </div>
+
+                        <!-- Render-Queue Balken -->
+                        <div>
+                            <div class="flex items-center justify-between font-mono text-xs mb-1.5">
+                                <span class="text-zinc-400">Render-Queue Auslastung</span>
+                                <span id="on-queue-text" class="text-nvidia font-bold">0.5 Frame (Minimal)</span>
+                            </div>
+                            <div class="w-full h-3 bg-obsidian-950 border border-obsidian-border rounded-sm overflow-hidden">
+                                <div id="on-queue-bar" class="pipeline-seg h-full bg-nvidia" style="width: 18%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline-Vergleich (reagiert auf das aktive Szenario) -->
+            <div class="hw-panel p-6 sm:p-8 rounded-lg mb-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                        <span class="font-mono text-[11px] text-nvidia uppercase tracking-wider font-semibold">Pipeline-Vergleich</span>
+                        <h3 id="pipeline-title" class="text-xl font-bold text-white">Szenario: Iris Shaders + Kampf</h3>
+                    </div>
+                    <span class="font-mono text-xs text-zinc-400">Werte sind illustrative Telemetrie-Beispiele</span>
+                </div>
+
+                <div class="space-y-4 font-mono text-[11px]">
+                    <!-- Balken Ohne Reflex -->
+                    <div>
+                        <div class="flex justify-between text-zinc-400 mb-1.5">
+                            <span>OHNE REFLEX</span>
+                            <span id="pipe-off-total" class="text-rose-400 font-bold">48.2 ms gesamt</span>
+                        </div>
+                        <div class="w-full h-10 bg-obsidian-950 border border-obsidian-border p-1 flex items-center gap-1 rounded-sm">
+                            <div class="pipeline-seg h-full bg-zinc-700 border border-zinc-500 flex items-center justify-center text-white" style="width: 18%;">CPU</div>
+                            <div id="pipe-off-queue" class="pipeline-seg h-full bg-rose-500/80 border border-rose-400 flex items-center justify-center text-white font-bold" style="width: 44%;">Render Queue</div>
+                            <div class="pipeline-seg h-full bg-zinc-600 border border-zinc-500 flex items-center justify-center text-white" style="width: 26%;">GPU</div>
+                            <div class="pipeline-seg h-full bg-zinc-500 flex items-center justify-center text-black font-bold" style="width: 12%;">Out</div>
+                        </div>
+                    </div>
+
+                    <!-- Balken Mit Reflex -->
+                    <div>
+                        <div class="flex justify-between text-zinc-400 mb-1.5">
+                            <span class="text-nvidia font-semibold">MIT REFLEX (+ BOOST)</span>
+                            <span id="pipe-on-total" class="text-nvidia font-bold">18.6 ms gesamt</span>
+                        </div>
+                        <div class="w-full h-10 bg-obsidian-950 border border-nvidia/30 p-1 flex items-center gap-1 rounded-sm">
+                            <div class="pipeline-seg h-full bg-zinc-700 border border-zinc-500 flex items-center justify-center text-white" style="width: 16%;">CPU</div>
+                            <div id="pipe-on-queue" class="pipeline-seg h-full bg-nvidia/30 border border-nvidia flex items-center justify-center text-nvidia font-bold" style="width: 6%;">Q</div>
+                            <div class="pipeline-seg h-full bg-nvidia border border-nvidia-bright flex items-center justify-center text-black font-bold" style="width: 20%;">GPU</div>
+                            <div class="pipeline-seg h-full bg-emerald-400 flex items-center justify-center text-black font-bold" style="width: 10%;">Out</div>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="scenario-desc" class="mt-5 text-sm text-zinc-400 leading-relaxed bg-obsidian-950 border-l-2 border-nvidia px-4 py-3">
+                    <strong class="text-white">Iris Shaders + Kampf:</strong> Bei hoher GPU-Last durch Shader staut sich die Standard-Render-Queue sofort voll. Reflex synchronisiert die CPU präzise auf den Vulkan-Renderer und senkt die System-Latenz massiv.
+                </p>
+            </div>
+
+            <!-- 4 kompakte Hardware-Feature-Karten -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="hw-panel corner-brackets p-5 rounded-md">
+                    <div class="font-mono text-[11px] text-nvidia mb-2 font-semibold">01 // INPUT</div>
+                    <h3 class="text-base font-bold text-white mb-1.5">Niedrigere Input-Latenz</h3>
+                    <p class="text-sm text-zinc-400 leading-relaxed">
+                        Hält die Render-Queue synchronisiert und verkürzt den Weg vom Mausklick bis zum sichtbaren Bild auf dem Monitor.
+                    </p>
+                </div>
+                <div class="hw-panel corner-brackets p-5 rounded-md">
+                    <div class="font-mono text-[11px] text-nvidia mb-2 font-semibold">02 // TIMING</div>
+                    <h3 class="text-base font-bold text-white mb-1.5">Stabile Frametimes</h3>
+                    <p class="text-sm text-zinc-400 leading-relaxed">
+                        Gleichmäßigere Bildausgabe auch in GPU-limitierten Szenen, großen Basen oder mit aufwendigen Shadern.
+                    </p>
+                </div>
+                <div class="hw-panel corner-brackets p-5 rounded-md">
+                    <div class="font-mono text-[11px] text-nvidia mb-2 font-semibold">03 // COMPAT</div>
+                    <h3 class="text-base font-bold text-white mb-1.5">V-Sync & Iris Ready</h3>
+                    <p class="text-sm text-zinc-400 leading-relaxed">
+                        Funktioniert nahtlos mit aktiviertem V-Sync für Tearing-freies Bild sowie mit Iris Shaders.
+                    </p>
+                </div>
+                <div class="hw-panel corner-brackets p-5 rounded-md">
+                    <div class="font-mono text-[11px] text-nvidia mb-2 font-semibold">04 // API</div>
+                    <h3 class="text-base font-bold text-white mb-1.5">Native Vulkan-Integration</h3>
+                    <p class="text-sm text-zinc-400 leading-relaxed">
+                        Direkt auf den Vulkan Renderer von Minecraft 26.3 ausgelegt – minimaler Overhead, maximale Kontrolle.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Voraussetzungen / System & Dependencies -->
+        <section id="dependencies" class="border-t border-obsidian-border bg-obsidian-900/40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+                <div class="max-w-2xl mb-12">
+                    <span class="font-mono text-xs text-nvidia tracking-wider uppercase font-semibold block mb-2">// REQUIREMENTS</span>
+                    <h2 class="text-3xl md:text-4xl font-bold text-white tracking-tight mb-3">System & Dependencies</h2>
+                    <p class="text-zinc-400 text-sm sm:text-base">
+                        Stelle sicher, dass diese vier Voraussetzungen erfüllt sind, damit Reflex for Minecraft korrekt arbeitet.
+                    </p>
+                </div>
+
+                <!-- 4 Requirement-Slots -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <!-- Slot 1: NVIDIA GPU -->
+                    <div class="hw-panel hw-panel-active p-5 rounded-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="font-mono text-[10px] px-2 py-0.5 bg-nvidia/15 text-nvidia border border-nvidia/40 font-bold rounded-sm">REQUIRED</span>
+                                <svg class="w-5 h-5 text-nvidia" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <rect x="4" y="4" width="16" height="16"/><rect x="9" y="9" width="6" height="6"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">NVIDIA GPU</h3>
+                            <p class="text-sm text-zinc-400 leading-relaxed">
+                                RTX- oder GTX-Grafikkarte mit Reflex-Unterstützung und aktuellem Grafiktreiber.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-obsidian-border font-mono text-[11px] text-zinc-500">Hardware</div>
+                    </div>
+
+                    <!-- Slot 2: Fabric Loader -->
+                    <div class="hw-panel hw-panel-active p-5 rounded-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="font-mono text-[10px] px-2 py-0.5 bg-nvidia/15 text-nvidia border border-nvidia/40 font-bold rounded-sm">REQUIRED</span>
+                                <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="square" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">Fabric Loader</h3>
+                            <p class="text-sm text-zinc-400 leading-relaxed">
+                                Erforderlich für Minecraft <span class="font-mono text-zinc-200">26.3</span>, um die Mod sauber zu laden.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-obsidian-border font-mono text-[11px] text-zinc-500">Mod-Loader</div>
+                    </div>
+
+                    <!-- Slot 3: Sodium -->
+                    <div class="hw-panel hw-panel-active p-5 rounded-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="font-mono text-[10px] px-2 py-0.5 bg-nvidia/15 text-nvidia border border-nvidia/40 font-bold rounded-sm">REQUIRED</span>
+                                <svg class="w-5 h-5 text-emerald-mc" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="square" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">Sodium</h3>
+                            <p class="text-sm text-zinc-400 leading-relaxed">
+                                Basis-Mod für maximale Rendering-Performance und Voraussetzung für den Stack.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-obsidian-border font-mono text-[11px] text-zinc-500">Dependency Mod</div>
+                    </div>
+
+                    <!-- Slot 4: Vulkan Renderer -->
+                    <div class="hw-panel hw-panel-green p-5 rounded-md flex flex-col justify-between bg-nvidia/[0.04]">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="font-mono text-[10px] px-2 py-0.5 bg-amber-500/15 text-amber-400 border border-amber-500/50 font-bold rounded-sm">IMPORTANT</span>
+                                <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="square" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">Vulkan Renderer aktiv</h3>
+                            <p class="text-sm text-zinc-300 leading-relaxed">
+                                Muss direkt in den Minecraft-Videoeinstellungen auf <strong>Vulkan</strong> gestellt sein.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-obsidian-border font-mono text-[11px] text-nvidia">In-Game Setting</div>
+                    </div>
+                </div>
+
+                <!-- Kompatibilitäts-Hinweis-Block -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="hw-panel p-5 rounded-md border-l-2 border-l-nvidia flex items-start gap-4">
+                        <div class="font-mono text-sm font-bold text-nvidia mt-0.5">✓</div>
+                        <div>
+                            <h4 class="font-bold text-white text-sm sm:text-base mb-1">V-Sync: Vollständig kompatibel</h4>
+                            <p class="text-sm text-zinc-400 leading-relaxed">
+                                Sorgt für ein Tearing-freies Bild ohne den üblichen, unnötigen Input-Lag-Stau in der Warteschlange.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="hw-panel p-5 rounded-md border-l-2 border-l-emerald-mc flex items-start gap-4">
+                        <div class="font-mono text-sm font-bold text-emerald-mc mt-0.5">✓</div>
+                        <div>
+                            <h4 class="font-bold text-white text-sm sm:text-base mb-1">Iris Shaders: Vollständig kompatibel</h4>
+                            <p class="text-sm text-zinc-400 leading-relaxed">
+                                Läuft nahtlos zusammen mit deinen Lieblings-Shadern – gerade bei hoher GPU-Last durch Shader besonders spürbar.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Installation (Schritt-für-Schritt) -->
+        <section id="installation" class="border-t border-obsidian-border max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+            <div class="mb-12">
+                <span class="font-mono text-xs text-nvidia tracking-wider uppercase font-semibold block mb-2">// SETUP GUIDE</span>
+                <h2 class="text-3xl md:text-4xl font-bold text-white tracking-tight">Installation in 4 Schritten</h2>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Schritt 1 -->
+                <div class="hw-panel p-5 sm:p-6 rounded-md flex flex-col sm:flex-row gap-5 items-start">
+                    <div class="w-10 h-10 bg-obsidian-950 border border-nvidia text-nvidia font-mono font-bold text-sm flex items-center justify-center shrink-0 rounded-md">
+                        01
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-1">Voraussetzungen prüfen</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed">
+                            Stelle sicher, dass <strong class="text-zinc-200">Fabric Loader</strong> für MC 26.3, <strong class="text-zinc-200">Sodium</strong> und eine kompatible NVIDIA GPU vorhanden sind.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Schritt 2 -->
+                <div class="hw-panel p-5 sm:p-6 rounded-md flex flex-col sm:flex-row gap-5 items-start">
+                    <div class="w-10 h-10 bg-obsidian-950 border border-nvidia text-nvidia font-mono font-bold text-sm flex items-center justify-center shrink-0 rounded-md">
+                        02
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-lg font-bold text-white mb-1.5">Mod herunterladen</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed mb-3">
+                            Lade die aktuelle Release-Datei direkt von GitHub herunter:
+                        </p>
+                        <a href="https://github.com/Funkender/reflex-for-minecraft/releases/download/1.0/nvidia-reflex-fabric-2.3.0-mc26.3.jar"
+                           class="inline-flex items-center gap-2 font-mono text-xs sm:text-sm text-nvidia hover:text-nvidia-bright bg-obsidian-950 border border-nvidia/40 px-3 py-2 rounded-md transition-colors">
+                            <span>nvidia-reflex-fabric-2.3.0-mc26.3.jar</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="square" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Schritt 3 -->
+                <div class="hw-panel p-5 sm:p-6 rounded-md flex flex-col sm:flex-row gap-5 items-start">
+                    <div class="w-10 h-10 bg-obsidian-950 border border-nvidia text-nvidia font-mono font-bold text-sm flex items-center justify-center shrink-0 rounded-md">
+                        03
+                    </div>
+                    <div class="flex-1 w-full">
+                        <h3 class="text-lg font-bold text-white mb-1.5">In den mods-Ordner verschieben</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed mb-3">
+                            Lege die <code class="font-mono text-xs text-zinc-200 bg-obsidian-950 px-1.5 py-0.5 rounded-sm">.jar</code>-Datei in dein Minecraft Mod-Verzeichnis:
+                        </p>
+                        <div class="flex items-center justify-between gap-3 bg-obsidian-950 border border-obsidian-border px-4 py-2.5 rounded-md">
+                            <code id="mods-path" class="font-mono text-xs sm:text-sm text-zinc-200 truncate">%appdata%\.minecraft\mods</code>
+                            <button type="button" onclick="copyModsPath()" class="font-mono text-xs font-bold text-nvidia hover:text-black hover:bg-nvidia border border-nvidia/50 px-2.5 py-1 rounded-sm transition-colors shrink-0">
+                                KOPIEREN
+                            </button>
+                        </div>
+                        <span id="copy-msg" class="hidden font-mono text-[11px] text-nvidia mt-2 block">✓ Pfad in die Zwischenablage kopiert</span>
+                    </div>
+                </div>
+
+                <!-- Schritt 4 -->
+                <div class="hw-panel p-5 sm:p-6 rounded-md flex flex-col sm:flex-row gap-5 items-start">
+                    <div class="w-10 h-10 bg-obsidian-950 border border-nvidia text-nvidia font-mono font-bold text-sm flex items-center justify-center shrink-0 rounded-md">
+                        04
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-1">Minecraft starten & Vulkan prüfen</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed">
+                            Starte dein Fabric-Profil, öffne die Videoeinstellungen und vergewissere dich, dass der <strong class="text-nvidia">Vulkan Renderer</strong> im Spiel aktiv ist.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. FAQ Akkordeon -->
+        <section id="faq" class="border-t border-obsidian-border max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+            <div class="mb-10">
+                <span class="font-mono text-xs text-nvidia tracking-wider uppercase font-semibold block mb-2">// FAQ</span>
+                <h2 class="text-3xl md:text-4xl font-bold text-white tracking-tight">Häufig gestellte Fragen</h2>
+            </div>
+
+            <div class="space-y-3">
+                <div class="faq-item hw-panel rounded-md">
+                    <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4">
+                        <span class="font-bold text-white text-sm sm:text-base">Funktioniert die Mod mit V-Sync?</span>
+                        <span class="faq-plus font-mono text-xl text-zinc-400 transition-transform duration-200 leading-none">+</span>
+                    </button>
+                    <div class="faq-body">
+                        <div class="faq-inner px-5 pb-4 text-sm text-zinc-400 leading-relaxed border-t border-obsidian-border/50 pt-3">
+                            Ja, Reflex for Minecraft ist vollständig mit V-Sync kompatibel. Du bekommst ein Tearing-freies Bild, ohne dass sich unnötig viele Frames in der Warteschlange stauen und deine Eingaben verzögern.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item hw-panel rounded-md">
+                    <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4">
+                        <span class="font-bold text-white text-sm sm:text-base">Ist Iris Shaders unterstützt?</span>
+                        <span class="faq-plus font-mono text-xl text-zinc-400 transition-transform duration-200 leading-none">+</span>
+                    </button>
+                    <div class="faq-body">
+                        <div class="faq-inner px-5 pb-4 text-sm text-zinc-400 leading-relaxed border-t border-obsidian-border/50 pt-3">
+                            Ja, die Mod läuft nahtlos zusammen mit Iris Shaders. Gerade bei aufwendigen Shadern ist die GPU oft voll ausgelastet – genau dann spielt NVIDIA Reflex seine größte Stärke aus.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item hw-panel rounded-md">
+                    <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4">
+                        <span class="font-bold text-white text-sm sm:text-base">Warum muss der Vulkan Renderer im Spiel aktiv sein?</span>
+                        <span class="faq-plus font-mono text-xl text-zinc-400 transition-transform duration-200 leading-none">+</span>
+                    </button>
+                    <div class="faq-body">
+                        <div class="faq-inner px-5 pb-4 text-sm text-zinc-400 leading-relaxed border-t border-obsidian-border/50 pt-3">
+                            Die Low-Latency-Synchronisierung greift nativ über die Vulkan-Pipeline auf deine NVIDIA-GPU zu. Ohne aktiven Vulkan Renderer in den Minecraft-Videoeinstellungen kann Reflex die Render-Queue nicht steuern.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item hw-panel rounded-md">
+                    <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4">
+                        <span class="font-bold text-white text-sm sm:text-base">Brauche ich eine NVIDIA Grafikkarte?</span>
+                        <span class="faq-plus font-mono text-xl text-zinc-400 transition-transform duration-200 leading-none">+</span>
+                    </button>
+                    <div class="faq-body">
+                        <div class="faq-inner px-5 pb-4 text-sm text-zinc-400 leading-relaxed border-t border-obsidian-border/50 pt-3">
+                            Ja. NVIDIA Reflex ist eine Hardware- bzw. Treibertechnologie von NVIDIA und erfordert eine kompatible GeForce RTX- oder GTX-Grafikkarte.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item hw-panel rounded-md">
+                    <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4">
+                        <span class="font-bold text-white text-sm sm:text-base">Welche Minecraft-Version wird unterstützt?</span>
+                        <span class="faq-plus font-mono text-xl text-zinc-400 transition-transform duration-200 leading-none">+</span>
+                    </button>
+                    <div class="faq-body">
+                        <div class="faq-inner px-5 pb-4 text-sm text-zinc-400 leading-relaxed border-t border-obsidian-border/50 pt-3">
+                            Die aktuelle Version <code class="font-mono text-nvidia">v2.3.0</code> ist speziell für <strong>Minecraft 26.3</strong> mit dem <strong>Fabric Loader</strong> und <strong>Sodium</strong> gebaut.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 7. Footer -->
+    <footer class="border-t border-obsidian-border bg-obsidian-950 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="font-bold text-sm text-white">Reflex <span class="text-nvidia">for Minecraft</span></div>
+                <a href="https://github.com/Funkender/reflex-for-minecraft" target="_blank" rel="noopener noreferrer"
+                   class="font-mono text-xs text-zinc-400 hover:text-nvidia transition-colors">
+                    github.com/Funkender/reflex-for-minecraft
+                </a>
+            </div>
+            <p class="mt-6 pt-6 border-t border-obsidian-border text-center text-xs text-zinc-500 leading-relaxed">
+                Unabhängiges Open-Source-Community-Projekt (<span class="font-mono text-zinc-400">Funkender/reflex-for-minecraft</span>).
+                Steht in keiner offiziellen Verbindung zu NVIDIA Corporation oder Mojang AB / Microsoft.
+                <br>NVIDIA und NVIDIA Reflex sind eingetragene Marken der NVIDIA Corporation. Minecraft ist eine Marke von Mojang AB.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Vanilla JS: Side-by-Side Live Simulation, Szenarien, Akkordeon & Copy -->
+    <script>
+        // 1. Mobile Navigation Toggle
+        const mobileToggle = document.getElementById('mobile-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileToggle.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        mobileMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        // 2. Szenario-Daten für den Side-by-Side-Vergleich
+        const scenarios = {
+            shaders: {
+                title: 'Szenario: Iris Shaders + Kampf',
+                delta: '-61% LATENZ',
+                desc: '<strong class="text-white">Iris Shaders + Kampf:</strong> Bei hoher GPU-Last durch Shader staut sich die Standard-Render-Queue sofort voll. Reflex synchronisiert die CPU präzise auf den Vulkan-Renderer und senkt die System-Latenz massiv.',
+                off: {
+                    sysLat: '48.2 ms', rndLat: '29.6 ms', ft: '16.4 ms', lows: '44 FPS',
+                    graphLabel: 'Unruhig • Spikes bis 26 ms',
+                    queueText: '3 Frames (Voll / Stau)', queuePct: 92,
+                    pipeQueuePct: 44, base: 0.42, jitter: 0.28
+                },
+                on: {
+                    sysLat: '18.6 ms', rndLat: '11.2 ms', ft: '8.9 ms', lows: '88 FPS',
+                    graphLabel: 'Glatt • Konstant < 10 ms',
+                    queueText: '0.5 Frame (Minimal)', queuePct: 18,
+                    pipeQueuePct: 6, base: 0.72, jitter: 0.06
+                }
+            },
+            distance: {
+                title: 'Szenario: Hohe Render Distance (32 Chunks)',
+                delta: '-54% LATENZ',
+                desc: '<strong class="text-white">Hohe Render Distance:</strong> Beim Nachladen vieler Chunks entstehen ohne Reflex deutliche Frametime-Ausreißer. Mit Reflex + Boost bleiben Input-Timing und 1% Lows deutlich ruhiger.',
+                off: {
+                    sysLat: '39.8 ms', rndLat: '22.4 ms', ft: '13.8 ms', lows: '52 FPS',
+                    graphLabel: 'Schwankend • Chunk-Spikes',
+                    queueText: '2.5 Frames (Gestaut)', queuePct: 78,
+                    pipeQueuePct: 36, base: 0.48, jitter: 0.24
+                },
+                on: {
+                    sysLat: '18.2 ms', rndLat: '10.8 ms', ft: '8.2 ms', lows: '96 FPS',
+                    graphLabel: 'Stabil • Saubere Kurve',
+                    queueText: '0.6 Frame (Synchron)', queuePct: 22,
+                    pipeQueuePct: 8, base: 0.75, jitter: 0.05
+                }
+            },
+            vsync: {
+                title: 'Szenario: V-Sync Aktiv (144 Hz)',
+                delta: '-64% LATENZ',
+                desc: '<strong class="text-white">V-Sync Aktiv:</strong> Klassisches V-Sync verursacht oft den höchsten Input-Lag durch eine volle Render-Warteschlange. Reflex eliminiert diesen Stau – Tearing-freies Bild mit direkter Mausreaktion.',
+                off: {
+                    sysLat: '52.4 ms', rndLat: '33.1 ms', ft: '14.2 ms', lows: '58 FPS',
+                    graphLabel: 'Verzögert • Hoher Queue-Lag',
+                    queueText: '3 Frames (V-Sync Stau)', queuePct: 96,
+                    pipeQueuePct: 48, base: 0.38, jitter: 0.22
+                },
+                on: {
+                    sysLat: '18.9 ms', rndLat: '10.4 ms', ft: '6.9 ms', lows: '124 FPS',
+                    graphLabel: 'Ultra-Glatt • V-Sync optimiert',
+                    queueText: '0.4 Frame (Minimal)', queuePct: 14,
+                    pipeQueuePct: 5, base: 0.78, jitter: 0.04
+                }
+            }
+        };
+
+        let activeScenario = 'shaders';
+
+        // DOM Referenzen
+        const scenarioBtns = document.querySelectorAll('.scenario-btn');
+        const updateScenario = (key) => {
+            activeScenario = key;
+            const s = scenarios[key];
+
+            scenarioBtns.forEach(btn => {
+                if (btn.dataset.scenario === key) {
+                    btn.className = 'scenario-btn px-3.5 py-2 font-mono text-xs font-semibold rounded-sm transition-colors bg-nvidia/15 text-nvidia border border-nvidia/60';
+                } else {
+                    btn.className = 'scenario-btn px-3.5 py-2 font-mono text-xs font-semibold rounded-sm transition-colors text-zinc-400 hover:text-white border border-transparent';
+                }
+            });
+
+            // Links (Ohne Reflex)
+            document.getElementById('off-sys-lat').textContent = s.off.sysLat;
+            document.getElementById('off-rnd-lat').textContent = s.off.rndLat;
+            document.getElementById('off-ft').textContent = s.off.ft;
+            document.getElementById('off-lows').textContent = s.off.lows;
+            document.getElementById('off-graph-label').textContent = s.off.graphLabel;
+            document.getElementById('off-queue-text').textContent = s.off.queueText;
+            document.getElementById('off-queue-bar').style.width = s.off.queuePct + '%';
+
+            // Rechts (Mit Reflex)
+            document.getElementById('on-delta-badge').textContent = s.delta;
+            document.getElementById('on-sys-lat').textContent = s.on.sysLat;
+            document.getElementById('on-rnd-lat').textContent = s.on.rndLat;
+            document.getElementById('on-ft').textContent = s.on.ft;
+            document.getElementById('on-lows').textContent = s.on.lows;
+            document.getElementById('on-graph-label').textContent = s.on.graphLabel;
+            document.getElementById('on-queue-text').textContent = s.on.queueText;
+            document.getElementById('on-queue-bar').style.width = s.on.queuePct + '%';
+
+            // Pipeline
+            document.getElementById('pipeline-title').textContent = s.title;
+            document.getElementById('pipe-off-total').textContent = s.off.sysLat + ' gesamt';
+            document.getElementById('pipe-on-total').textContent = s.on.sysLat + ' gesamt';
+            document.getElementById('pipe-off-queue').style.width = s.off.pipeQueuePct + '%';
+            document.getElementById('pipe-on-queue').style.width = s.on.pipeQueuePct + '%';
+            document.getElementById('scenario-desc').innerHTML = s.desc;
+        };
+
+        scenarioBtns.forEach(btn => btn.addEventListener('click', () => updateScenario(btn.dataset.scenario)));
+
+        // 3. Zwei synchrone Live-Canvas-Graphen
+        const canvasOff = document.getElementById('canvas-off');
+        const canvasOn = document.getElementById('canvas-on');
+        const ctxOff = canvasOff.getContext('2d');
+        const ctxOn = canvasOn.getContext('2d');
+        const points = 64;
+        const samplesOff = Array(points).fill(0.45);
+        const samplesOn = Array(points).fill(0.72);
+
+        function sizeCanvas(c, ctx) {
+            const rect = c.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            c.width = rect.width * dpr;
+            c.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function resizeAll() {
+            sizeCanvas(canvasOff, ctxOff);
+            sizeCanvas(canvasOn, ctxOn);
+        }
+
+        function renderSeries(c, ctx, data, color) {
+            const w = c.getBoundingClientRect().width;
+            const h = c.getBoundingClientRect().height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Horizontales Raster
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 3; i++) {
+                const y = (h / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Kurve
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            data.forEach((v, i) => {
+                const x = (i / (points - 1)) * w;
+                const y = v * h;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // Füllung
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fillStyle = color + '1A';
+            ctx.fill();
+        }
+
+        function tickGraphs() {
+            const s = scenarios[activeScenario];
+            // Links: unruhigere Kurve + gelegentliche Spikes
+            const spike = Math.random() < 0.08 ? -0.22 : 0;
+            const nextOff = Math.max(0.1, Math.min(0.85, s.off.base + (Math.random() - 0.5) * s.off.jitter + spike));
+            samplesOff.shift();
+            samplesOff.push(nextOff);
+
+            // Rechts: glatte, niedrigere Frametime-Kurve
+            const nextOn = Math.max(0.15, Math.min(0.88, s.on.base + (Math.random() - 0.5) * s.on.jitter));
+            samplesOn.shift();
+            samplesOn.push(nextOn);
+
+            renderSeries(canvasOff, ctxOff, samplesOff, '#f43f5e');
+            renderSeries(canvasOn, ctxOn, samplesOn, '#76b900');
+        }
+
+        window.addEventListener('resize', resizeAll);
+        window.onload = function () {
+            resizeAll();
+            setInterval(tickGraphs, 85);
+        };
+
+        // 4. FAQ Akkordeon
+        document.querySelectorAll('.faq-item').forEach(item => {
+            item.querySelector('.faq-trigger').addEventListener('click', () => {
+                const isOpen = item.classList.contains('open');
+                document.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
+                if (!isOpen) item.classList.add('open');
+            });
+        });
+
+        // 5. Pfad kopieren (iFrame-sicher via execCommand)
+        function copyModsPath() {
+            const text = document.getElementById('mods-path').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                const msg = document.getElementById('copy-msg');
+                msg.classList.remove('hidden');
+                setTimeout(() => msg.classList.add('hidden'), 2500);
+            } catch (err) {
+                console.error(err);
+            }
+            document.body.removeChild(ta);
+        }
+    </script>
+</body>
+</html>
