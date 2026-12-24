@@ -1,0 +1,1 @@
+package net.minecraft.network.chat; public interface Component { static MutableComponent translatableWithFallback(String a,String b){return null;} static MutableComponent literal(String a){return null;} }

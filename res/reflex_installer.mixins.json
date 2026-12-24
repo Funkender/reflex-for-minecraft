@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "package": "com.funkelnder.reflex.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": ["DebugOverlayMixin", "DriverSleepMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "reflex_installer",
+  "version": "2.3.0",
+  "name": "NVIDIA Reflex Installer",
+  "description": "Installs the Reflex AntiLag mod (NVIDIA Reflex on Vulkan) from a Sodium settings page.",
+  "authors": [
+    "Funkelnder"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "sodium:config_api_user": [
+      "com.funkelnder.reflex.ReflexConfigEntryPoint"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "sodium": ">=0.9.2",
+    "java": ">=25"
+  },
+  "mixins": [
+    "reflex_installer.mixins.json"
+  ]
+}

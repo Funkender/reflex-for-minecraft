@@ -1,0 +1,1 @@
+package net.caffeinemc.mods.sodium.api.config.structure; public interface OptionGroupBuilder { OptionGroupBuilder setName(net.minecraft.network.chat.Component c); OptionGroupBuilder addOption(OptionBuilder o); }

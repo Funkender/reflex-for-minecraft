@@ -1,0 +1,1 @@
+package net.minecraft.client; public class Minecraft { public static Minecraft getInstance(){return null;} public void setScreenAndShow(net.minecraft.client.gui.screens.Screen s){} public void stop(){} }

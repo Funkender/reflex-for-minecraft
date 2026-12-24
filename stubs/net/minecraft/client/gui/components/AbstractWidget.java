@@ -1,0 +1,1 @@
+package net.minecraft.client.gui.components; public class AbstractWidget implements net.minecraft.client.gui.components.events.GuiEventListener { public boolean active; public void setMessage(net.minecraft.network.chat.Component c){} }

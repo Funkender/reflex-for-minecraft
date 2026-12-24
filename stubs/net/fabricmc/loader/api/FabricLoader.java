@@ -1,0 +1,1 @@
+package net.fabricmc.loader.api; public interface FabricLoader { static FabricLoader getInstance(){return null;} boolean isModLoaded(String a); java.util.Optional<ModContainer> getModContainer(String a); java.nio.file.Path getGameDir(); }
